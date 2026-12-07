@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10120f">
+  <title>电台播放器</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #10120f;
+      color: #f2f1e9;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 18% 15%, #35402b 0, transparent 34%),
+        radial-gradient(ellipse at 88% 84%, #34291e 0, transparent 32%),
+        #10120f;
+    }
+
+    button, input { font: inherit; }
+
+    .player {
+      width: min(100%, 560px);
+      padding: 34px;
+      border: 1px solid #ffffff17;
+      border-radius: 24px;
+      background: #1b1e19eF;
+      box-shadow: 0 24px 80px #0008;
+      backdrop-filter: blur(18px);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #a9bd8c;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    h1 { margin: 0; font-size: clamp(26px, 6vw, 36px); letter-spacing: -.04em; }
+    .subtitle { margin: 8px 0 28px; color: #a6a99f; font-size: 14px; }
+
+    .station-art {
+      min-height: 164px;
+      margin-bottom: 24px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #ffffff0d;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at center, #82976b36 0 2px, transparent 3px),
+        radial-gradient(ellipse, #66784d40, #282d25 68%);
+      background-size: 22px 22px, auto;
+    }
+
+    .signal {
+      width: 76px;
+      height: 76px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #b5c99855;
+      border-radius: 50%;
+      color: #c2d5a1;
+      background: #182017aa;
+      font-size: 30px;
+      box-shadow: 0 0 42px #9fbd7040;
+    }
+
+    .now-playing { margin-bottom: 24px; }
+    .station-name { margin: 0; overflow-wrap: anywhere; font-size: 20px; font-weight: 650; }
+    .station-url { margin: 7px 0 0; overflow-wrap: anywhere; color: #999e92; font-size: 12px; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .play-button {
+      width: 58px;
+      height: 58px;
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 50%;
+      color: #172012;
+      background: #c2d5a1;
+      cursor: pointer;
+      font-size: 21px;
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .play-button:hover { transform: scale(1.05); background: #d3e2b9; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #c2d5a1; outline-offset: 3px; }
+    .play-button:disabled { cursor: wait; opacity: .65; }
+
+    .volume-group { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .volume-group label { color: #c8c9c1; font-size: 13px; white-space: nowrap; }
+    input[type="range"] { width: 100%; accent-color: #c2d5a1; cursor: pointer; }
+
+    .status {
+      min-height: 20px;
+      margin: 0 0 26px;
+      color: #a9bd8c;
+      font-size: 13px;
+    }
+
+    .status.error { color: #f0a197; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h2 { margin: 0; font-size: 15px; }
+    .hint { margin: 7px 0 14px; color: #92968c; font-size: 12px; line-height: 1.5; }
+
+    .station-list { display: grid; gap: 8px; margin-bottom: 16px; }
+
+    .station-item {
+      width: 100%;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #ffffff12;
+      border-radius: 12px;
+      color: inherit;
+      background: #ffffff06;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .station-item:hover { background: #ffffff0d; }
+    .station-item[aria-pressed="true"] { border-color: #a9bd8c88; background: #a9bd8c12; }
+    .station-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .station-item small { flex: 0 0 auto; color: #a9bd8c; font-size: 11px; }
+
+    .editor { padding-top: 16px; border-top: 1px solid #ffffff14; }
+    .editor-fields { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+    .editor input {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid #ffffff1c;
+      border-radius: 10px;
+      color: #f2f1e9;
+      background: #11130f;
+    }
+
+    .editor input::placeholder { color: #797e73; }
+    .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .action-button {
+      padding: 9px 13px;
+      border: 1px solid #ffffff1c;
+      border-radius: 9px;
+      color: #e7e8df;
+      background: #ffffff08;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .action-button:hover { background: #ffffff14; }
+    .action-button.primary { border-color: transparent; color: #172012; background: #c2d5a1; font-weight: 650; }
+    .action-button.danger { margin-left: auto; color: #e9aaa2; }
+
+    @media (max-width: 480px) {
+      body { padding: 20px 12px; }
+      .player { padding: 24px 20px; }
+      .editor-fields { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="player">
+    <p class="eyebrow">LIVE RADIO</p>
+    <h1>在线电台</h1>
+    <p class="subtitle">收听喜爱的网络电台</p>
+
+    <div class="station-art" aria-hidden="true"><div class="signal">♫</div></div>
+    <section class="now-playing" aria-live="polite">
+      <p class="station-name" id="currentName">Asia FM</p>
+      <p class="station-url" id="currentUrl"></p>
+    </section>
+
+    <div class="controls">
+      <button class="play-button" id="playButton" type="button" aria-label="播放" title="播放">▶</button>
+      <div class="volume-group">
+        <label for="volume">音量</label>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75">
+      </div>
+    </div>
+    <p class="status" id="status" role="status">准备就绪</p>
+
+    <section aria-labelledby="stationsHeading">
+      <div class="section-heading"><h2 id="stationsHeading">我的电台</h2></div>
+      <p class="hint">点击电台切换播放地址。设置会保存在此浏览器中。</p>
+      <div class="station-list" id="stationList"></div>
+    </section>
+
+    <section class="editor" aria-labelledby="editorHeading">
+      <div class="section-heading"><h2 id="editorHeading">添加或编辑地址</h2></div>
+      <p class="hint">选择一个电台后可修改；也可以填写新名称和流媒体地址来添加。</p>
+      <form id="stationForm">
+        <div class="editor-fields">
+          <input id="stationName" type="text" maxlength="60" placeholder="电台名称" aria-label="电台名称" required>
+          <input id="stationUrl" type="url" placeholder="https://example.com/stream" aria-label="流媒体地址" required>
+        </div>
+        <div class="editor-actions">
+          <button class="action-button primary" type="submit" id="saveButton">添加电台</button>
+          <button class="action-button" type="button" id="newButton">新建</button>
+          <button class="action-button danger" type="button" id="deleteButton">删除所选</button>
+        </div>
+      </form>
+    </section>
+    <audio id="audio" preload="none"></audio>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var defaultStations = [
+        { name: "AsiaFM HD音乐台", url: "http://asiafm.hk:8000/asiahd" },
+        { name: "AsiaFM 亚洲热歌台", url: "http://hot.asiafm.net:8000/asiafm" },
+        { name: "AsiaFM 亚洲经典台", url: "http://goldfm.cn:8000/goldfm" }
+      ];
+      var audio = document.getElementById("audio");
+      var playButton = document.getElementById("playButton");
+      var volume = document.getElementById("volume");
+      var status = document.getElementById("status");
+      var stationList = document.getElementById("stationList");
+      var nameInput = document.getElementById("stationName");
+      var urlInput = document.getElementById("stationUrl");
+      var saveButton = document.getElementById("saveButton");
+      var deleteButton = document.getElementById("deleteButton");
+      var stations = defaultStations.slice();
+      var selectedIndex = 0;
+      var storageKey = "simple-radio-stations-v1";
+      var presetMigrationKey = "simple-radio-presets-v2-added";
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", Boolean(isError));
+      }
+
+      function loadStations() {
+        try {
+          var saved = window.localStorage.getItem(storageKey);
+          if (!saved) {
+            window.localStorage.setItem(presetMigrationKey, "true");
+            return;
+          }
+          var parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length && parsed.every(function (station) {
+            return station && typeof station.name === "string" && typeof station.url === "string";
+          })) {
+            stations = parsed;
+            if (!window.localStorage.getItem(presetMigrationKey)) {
+              stations = defaultStations.map(function (preset) {
+                var existing = parsed.find(function (station) {
+                  return station.url === preset.url;
+                });
+                return existing
+                  ? { name: existing.name === "Asia FM" ? preset.name : existing.name, url: preset.url }
+                  : preset;
+              }).concat(parsed.filter(function (station) {
+                return !defaultStations.some(function (preset) {
+                  return preset.url === station.url;
+                });
+              }));
+              window.localStorage.setItem(storageKey, JSON.stringify(stations));
+              window.localStorage.setItem(presetMigrationKey, "true");
+            }
+          }
+        } catch (error) {
+          setStatus("无法读取本地设置，使用默认电台。", true);
+        }
+      }
+
+      function saveStations() {
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(stations));
+          return true;
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function render() {
+        stationList.replaceChildren();
+        stations.forEach(function (station, index) {
+          var button = document.createElement("button");
+          var label = document.createElement("span");
+          var hint = document.createElement("small");
+          button.type = "button";
+          button.className = "station-item";
+          button.setAttribute("aria-pressed", String(index === selectedIndex));
+          button.title = station.url;
+          label.textContent = station.name;
+          hint.textContent = index === selectedIndex ? "正在选择" : "选择";
+          button.append(label, hint);
+          button.addEventListener("click", function () {
+            selectStation(index);
+          });
+          stationList.appendChild(button);
+        });
+
+        var current = stations[selectedIndex];
+        if (current) {
+          document.getElementById("currentName").textContent = current.name;
+          document.getElementById("currentUrl").textContent = current.url;
+          nameInput.value = current.name;
+          urlInput.value = current.url;
+        }
+        saveButton.textContent = current ? "保存修改" : "添加电台";
+        deleteButton.disabled = stations.length < 2;
+        deleteButton.style.opacity = stations.length < 2 ? "0.45" : "";
+      }
+
+      function selectStation(index) {
+        if (index < 0 || index >= stations.length) return;
+        var wasPlaying = !audio.paused;
+        selectedIndex = index;
+        nameInput.dataset.editing = "true";
+        audio.pause();
+        audio.src = stations[index].url;
+        audio.load();
+        render();
+        setStatus(wasPlaying ? "正在连接…" : "已选择电台，点击播放开始收听。");
+        if (wasPlaying) startPlayback();
+      }
+
+      function startPlayback() {
+        if (!stations[selectedIndex]) return;
+        playButton.disabled = true;
+        setStatus("正在连接…");
+        if (!audio.src || audio.src !== new URL(stations[selectedIndex].url, window.location.href).href) {
+          audio.src = stations[selectedIndex].url;
+        }
+        var result = audio.play();
+        if (result && typeof result.then === "function") {
+          result.then(function () {
+            playButton.disabled = false;
+            setStatus("正在播放");
+          }).catch(function () {
+            playButton.disabled = false;
+            setStatus("无法播放此流。请检查地址、网络连接或浏览器是否支持该音频格式。", true);
+          });
+        } else {
+          playButton.disabled = false;
+        }
+      }
+
+      document.getElementById("stationForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = nameInput.value.trim();
+        var rawUrl = urlInput.value.trim();
+        var parsedUrl;
+        try {
+          parsedUrl = new URL(rawUrl);
+        } catch (error) {
+          setStatus("请输入有效的流媒体地址。", true);
+          return;
+        }
+        if (!name || (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:")) {
+          setStatus("请填写名称，并使用 HTTP 或 HTTPS 地址。", true);
+          return;
+        }
+
+        var existing = stations[selectedIndex];
+        if (existing && name === existing.name && rawUrl === existing.url) {
+          stations[selectedIndex] = { name: name, url: rawUrl };
+        } else if (existing && nameInput.dataset.editing === "true") {
+          stations[selectedIndex] = { name: name, url: rawUrl };
+        } else {
+          stations.push({ name: name, url: rawUrl });
+          selectedIndex = stations.length - 1;
+        }
+        nameInput.dataset.editing = "true";
+        var saved = saveStations();
+        selectStation(selectedIndex);
+        setStatus(saved ? "电台地址已保存。" : "设置未能保存到浏览器；本次使用仍可继续。", !saved);
+      });
+
+      document.getElementById("newButton").addEventListener("click", function () {
+        nameInput.value = "";
+        urlInput.value = "";
+        nameInput.dataset.editing = "false";
+        saveButton.textContent = "添加电台";
+        nameInput.focus();
+        setStatus("填写名称和地址后添加新电台。");
+      });
+
+      deleteButton.addEventListener("click", function () {
+        if (stations.length < 2 || !stations[selectedIndex]) return;
+        var wasPlaying = !audio.paused;
+        audio.pause();
+        stations.splice(selectedIndex, 1);
+        selectedIndex = Math.min(selectedIndex, stations.length - 1);
+        nameInput.dataset.editing = "true";
+        var saved = saveStations();
+        render();
+        audio.src = stations[selectedIndex].url;
+        setStatus(saved ? "已删除电台。" : "设置未能保存到浏览器；本次使用仍可继续。", !saved);
+        if (wasPlaying) startPlayback();
+      });
+
+      playButton.addEventListener("click", function () {
+        if (audio.paused) startPlayback();
+        else audio.pause();
+      });
+      volume.addEventListener("input", function () {
+        audio.volume = Number(volume.value);
+      });
+      audio.volume = Number(volume.value);
+      audio.addEventListener("playing", function () {
+        playButton.disabled = false;
+        playButton.textContent = "Ⅱ";
+        playButton.setAttribute("aria-label", "暂停");
+        playButton.title = "暂停";
+        setStatus("正在播放");
+      });
+      audio.addEventListener("pause", function () {
+        playButton.disabled = false;
+        playButton.textContent = "▶";
+        playButton.setAttribute("aria-label", "播放");
+        playButton.title = "播放";
+        if (audio.src) setStatus("播放已暂停");
+      });
+      audio.addEventListener("waiting", function () {
+        setStatus("缓冲中…");
+      });
+      audio.addEventListener("error", function () {
+        playButton.disabled = false;
+        setStatus("音频流连接失败，请确认地址可访问后重试。", true);
+      });
+
+      loadStations();
+      nameInput.dataset.editing = "true";
+      render();
+      audio.src = stations[selectedIndex].url;
+    }());
+  </script>
+</body>
+</html>
