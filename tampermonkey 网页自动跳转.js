@@ -12,7 +12,7 @@
 // @match        https://link.zhihu.com/*
 // @match        https://gitee.com/link*
 // @match        https://95598.csg.cn/*
-// @match        https://tieba.baidu.com/*
+// @match        https://tieba.baidu.com/mo/*
 // @match        https://www.douban.com/link2/*
 // @match        https://www.fanxinzhui.com/*
 // @grant        none
@@ -46,7 +46,7 @@ if (window.location.href.startsWith('http://jump.bdimg.com/safecheck')) {
     window.location.href = hrefValue;
 }
 if (window.location.href.startsWith('https://tieba.baidu.com/mo/q/checkurl?')) {
-    const hrefValue = document.querySelector('body > div.checkurl-wrap > p.link.link-pc > a').getAttribute('href');
+    const hrefValue = document.querySelector('body > div.checkurl-wrap > p.link.link-pc').textContent;
     window.location.href = hrefValue;
 }
 
@@ -86,4 +86,5 @@ if (window.location.href.startsWith('https://95598.csg.cn/')) {
 if (window.location.href.startsWith('https://www.douban.com/link2/')) {
     const hrefValue = document.querySelector('#content > div > div.article > div > div > p.target-link').textContent;
     window.location.href = hrefValue;
+
 }
