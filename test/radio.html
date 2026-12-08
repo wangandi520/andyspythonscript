@@ -247,6 +247,7 @@
       var selectedIndex = 0;
       var storageKey = "simple-radio-stations-v1";
       var presetMigrationKey = "simple-radio-presets-v2-added";
+      var volumeStorageKey = "simple-radio-volume-v1";
 
       function setStatus(message, isError) {
         status.textContent = message;
@@ -293,6 +294,20 @@
           return true;
         } catch (error) {
           return false;
+        }
+      }
+
+      function loadVolume() {
+        try {
+          var savedVolume = window.localStorage.getItem(volumeStorageKey);
+          if (savedVolume !== null) {
+            var parsedVolume = Number(savedVolume);
+            if (Number.isFinite(parsedVolume) && parsedVolume >= 0 && parsedVolume <= 1) {
+              volume.value = String(parsedVolume);
+            }
+          }
+        } catch (error) {
+          setStatus("无法读取已保存音量，使用默认音量。", true);
         }
       }
 
@@ -421,7 +436,13 @@
       });
       volume.addEventListener("input", function () {
         audio.volume = Number(volume.value);
+        try {
+          window.localStorage.setItem(volumeStorageKey, volume.value);
+        } catch (error) {
+          setStatus("音量未能保存到浏览器。", true);
+        }
       });
+      loadVolume();
       audio.volume = Number(volume.value);
       audio.addEventListener("playing", function () {
         playButton.disabled = false;
